@@ -124,6 +124,38 @@ def test_manhattan_method(make_df):
 
 
 @pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize("method", ["euclidean", "manhattan"])
+@pytest.mark.parametrize(
+    "dtype, coordinates, deltas",
+    [
+        (nw.UInt8, [1, 2, 0, 1], [1, 1]),
+        (nw.Int8, [-80, -120, 80, 120], [160, 240]),
+        (nw.Int8, [0, 0, 80, 80], [80, 80]),
+        (nw.Float64, [1, 2, 0, 1], [1, 1]),
+    ],
+)
+def test_distance_does_not_overflow(make_df, method, dtype, coordinates, deltas):
+    """Integer coordinates give the same distance in both directions."""
+    lat1, lon1, lat2, lon2 = coordinates
+    data = {
+        "lat1": [lat1, lat2],
+        "lon1": [lon1, lon2],
+        "lat2": [lat2, lat1],
+        "lon2": [lon2, lon1],
+    }
+    X = nw.from_native(make_df(data)).with_columns(nw.all().cast(dtype)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2", method=method
+    )
+
+    X_tr = transformer.fit_transform(X)
+
+    distance = np.hypot(*deltas) if method == "euclidean" else sum(deltas)
+    assert isinstance(X_tr, make_df)
+    assert_df_equal(X_tr, {**data, "geo_distance": [distance * 111.0] * 2})
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
 def test_custom_output_column_name(make_df):
     """Test custom output column name."""
     df = make_df(COORDS_DATA)
