@@ -1,3 +1,5 @@
+import re
+
 import narwhals as nw
 import numpy as np
 import pandas as pd
@@ -121,6 +123,58 @@ def test_manhattan_method(make_df):
     np.testing.assert_almost_equal(
         get_value(X_tr, "geo_distance"), expected_distance, decimal=1
     )
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize("method", ["euclidean", "manhattan"])
+@pytest.mark.parametrize(
+    "dtype, coordinates, deltas",
+    [
+        (nw.UInt8, [1, 2, 0, 1], [1, 1]),
+        (nw.Int8, [-80, -120, 80, 120], [160, 240]),
+        (nw.Int8, [0, 0, 80, 80], [80, 80]),
+        (nw.Float64, [1, 2, 0, 1], [1, 1]),
+    ],
+)
+def test_distance_does_not_overflow(make_df, method, dtype, coordinates, deltas):
+    """Integer coordinates give the same distance in both directions."""
+    lat1, lon1, lat2, lon2 = coordinates
+    data = {
+        "lat1": [lat1, lat2],
+        "lon1": [lon1, lon2],
+        "lat2": [lat2, lat1],
+        "lon2": [lon2, lon1],
+    }
+    X = nw.from_native(make_df(data)).with_columns(nw.all().cast(dtype)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2", method=method
+    )
+
+    X_tr = transformer.fit_transform(X)
+
+    distance = np.hypot(*deltas) if method == "euclidean" else sum(deltas)
+    assert isinstance(X_tr, make_df)
+    assert_df_equal(X_tr, {**data, "geo_distance": [distance * 111.0] * 2})
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize("method", ["haversine", "euclidean", "manhattan"])
+@pytest.mark.parametrize("dtype", [nw.Int8, nw.UInt8, nw.Int16])
+def test_integer_coordinates_match_float_coordinates(make_df, method, dtype):
+    """Small integer dtypes give the same float64 distances as float coordinates."""
+    data = {"lat1": [40, 10], "lon1": [74, 20], "lat2": [34, 11], "lon2": [118, 21]}
+    X = make_df(data)
+    X_int = nw.from_native(X).with_columns(nw.all().cast(dtype)).to_native()
+    X_float = nw.from_native(X).with_columns(nw.all().cast(nw.Float64)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2", method=method
+    )
+
+    distance = nw.from_native(transformer.fit_transform(X_int))["geo_distance"]
+    expected = nw.from_native(transformer.fit_transform(X_float))["geo_distance"]
+
+    assert distance.dtype == nw.Float64
+    assert distance.to_list() == pytest.approx(expected.to_list(), rel=1e-12)
 
 
 @pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
@@ -249,6 +303,38 @@ def test_invalid_longitude_range_raises_error(make_df, invalid_lon):
         lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2"
     )
     with pytest.raises(ValueError, match="Longitude values.*must be between"):
+        transformer.fit(X)
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize(
+    "column, dtype, value, msg",
+    [
+        (
+            "lat1",
+            nw.Int8,
+            -128,
+            "Latitude values in 'lat1' must be between -90 and 90.",
+        ),
+        (
+            "lon1",
+            nw.Int16,
+            -32768,
+            "Longitude values in 'lon1' must be between -180 and 180.",
+        ),
+    ],
+)
+def test_invalid_range_at_integer_minimum_raises_error(
+    make_df, column, dtype, value, msg
+):
+    """The minimum of a signed integer dtype is out of range, despite np.abs."""
+    data = {"lat1": [0], "lon1": [0], "lat2": [0], "lon2": [0]}
+    data[column] = [value]
+    X = nw.from_native(make_df(data)).with_columns(nw.all().cast(dtype)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2"
+    )
+    with pytest.raises(ValueError, match=re.escape(msg)):
         transformer.fit(X)
 
 

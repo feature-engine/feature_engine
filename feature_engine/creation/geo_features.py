@@ -311,13 +311,14 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
         """Raise if any latitude/longitude value falls outside its valid range."""
         lat_cols = [self.lat1, self.lat2]
         for lat_col, values in zip(lat_cols, to_numpy(X, lat_cols)):
-            if (np.abs(values) > 90).any():
+            # np.abs overflows on the minimum of signed integer dtypes.
+            if ((values < -90) | (values > 90)).any():
                 raise ValueError(
                     f"Latitude values in '{lat_col}' must be between -90 and 90."
                 )
         lon_cols = [self.lon1, self.lon2]
         for lon_col, values in zip(lon_cols, to_numpy(X, lon_cols)):
-            if (np.abs(values) > 180).any():
+            if ((values < -180) | (values > 180)).any():
                 raise ValueError(
                     f"Longitude values in '{lon_col}' must be between -180 and 180."
                 )
@@ -350,7 +351,12 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
 
         # reorder variables to match train set
         X = subset_df(X, self.feature_names_in_)
-        lat1, lon1, lat2, lon2 = to_numpy(X, self.variables_)
+        # Small integer dtypes overflow when subtracted and become float16 in
+        # trigonometric functions.
+        lat1, lon1, lat2, lon2 = [
+            np.asarray(values, dtype=np.float64)
+            for values in to_numpy(X, self.variables_)
+        ]
 
         # Calculate distance based on method
         if self.method == "haversine":
