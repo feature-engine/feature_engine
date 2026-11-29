@@ -311,13 +311,14 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
         """Raise if any latitude/longitude value falls outside its valid range."""
         lat_cols = [self.lat1, self.lat2]
         for lat_col, values in zip(lat_cols, to_numpy(X, lat_cols)):
-            if (np.abs(values) > 90).any():
+            # np.abs overflows on the minimum of signed integer dtypes.
+            if ((values < -90) | (values > 90)).any():
                 raise ValueError(
                     f"Latitude values in '{lat_col}' must be between -90 and 90."
                 )
         lon_cols = [self.lon1, self.lon2]
         for lon_col, values in zip(lon_cols, to_numpy(X, lon_cols)):
-            if (np.abs(values) > 180).any():
+            if ((values < -180) | (values > 180)).any():
                 raise ValueError(
                     f"Longitude values in '{lon_col}' must be between -180 and 180."
                 )
@@ -350,7 +351,12 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
 
         # reorder variables to match train set
         X = subset_df(X, self.feature_names_in_)
-        lat1, lon1, lat2, lon2 = to_numpy(X, self.variables_)
+        # Small integer dtypes overflow when subtracted and become float16 in
+        # trigonometric functions.
+        lat1, lon1, lat2, lon2 = [
+            np.asarray(values, dtype=np.float64)
+            for values in to_numpy(X, self.variables_)
+        ]
 
         # Calculate distance based on method
         if self.method == "haversine":
@@ -407,9 +413,8 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
 
         # Simple Euclidean distance (approximate, best for short distances)
         # Convert to approximate km then to requested unit
-        # Promote before subtraction to avoid overflow with integer coordinates.
-        dlat = np.subtract(lat2, lat1, dtype=np.float64)
-        dlon = np.subtract(lon2, lon1, dtype=np.float64)
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
 
         # Approximate degrees to km (at equator)
         km_per_degree = 111.0
@@ -428,9 +433,8 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
     ) -> np.ndarray:
         """Calculate Manhattan (taxicab) distance in coordinate space."""
 
-        # Keep both the differences and their sum out of the integer dtype.
-        dlat = np.abs(np.subtract(lat2, lat1, dtype=np.float64))
-        dlon = np.abs(np.subtract(lon2, lon1, dtype=np.float64))
+        dlat = np.abs(lat2 - lat1)
+        dlon = np.abs(lon2 - lon1)
 
         # Approximate degrees to km (at equator)
         km_per_degree = 111.0

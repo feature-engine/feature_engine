@@ -1,3 +1,5 @@
+import re
+
 import narwhals as nw
 import numpy as np
 import pandas as pd
@@ -156,6 +158,26 @@ def test_distance_does_not_overflow(make_df, method, dtype, coordinates, deltas)
 
 
 @pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize("method", ["haversine", "euclidean", "manhattan"])
+@pytest.mark.parametrize("dtype", [nw.Int8, nw.UInt8, nw.Int16])
+def test_integer_coordinates_match_float_coordinates(make_df, method, dtype):
+    """Small integer dtypes give the same float64 distances as float coordinates."""
+    data = {"lat1": [40, 10], "lon1": [74, 20], "lat2": [34, 11], "lon2": [118, 21]}
+    X = make_df(data)
+    X_int = nw.from_native(X).with_columns(nw.all().cast(dtype)).to_native()
+    X_float = nw.from_native(X).with_columns(nw.all().cast(nw.Float64)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2", method=method
+    )
+
+    distance = nw.from_native(transformer.fit_transform(X_int))["geo_distance"]
+    expected = nw.from_native(transformer.fit_transform(X_float))["geo_distance"]
+
+    assert distance.dtype == nw.Float64
+    assert distance.to_list() == pytest.approx(expected.to_list(), rel=1e-12)
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
 def test_custom_output_column_name(make_df):
     """Test custom output column name."""
     df = make_df(COORDS_DATA)
@@ -281,6 +303,38 @@ def test_invalid_longitude_range_raises_error(make_df, invalid_lon):
         lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2"
     )
     with pytest.raises(ValueError, match="Longitude values.*must be between"):
+        transformer.fit(X)
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+@pytest.mark.parametrize(
+    "column, dtype, value, msg",
+    [
+        (
+            "lat1",
+            nw.Int8,
+            -128,
+            "Latitude values in 'lat1' must be between -90 and 90.",
+        ),
+        (
+            "lon1",
+            nw.Int16,
+            -32768,
+            "Longitude values in 'lon1' must be between -180 and 180.",
+        ),
+    ],
+)
+def test_invalid_range_at_integer_minimum_raises_error(
+    make_df, column, dtype, value, msg
+):
+    """The minimum of a signed integer dtype is out of range, despite np.abs."""
+    data = {"lat1": [0], "lon1": [0], "lat2": [0], "lon2": [0]}
+    data[column] = [value]
+    X = nw.from_native(make_df(data)).with_columns(nw.all().cast(dtype)).to_native()
+    transformer = GeoDistanceFeatures(
+        lat1="lat1", lon1="lon1", lat2="lat2", lon2="lon2"
+    )
+    with pytest.raises(ValueError, match=re.escape(msg)):
         transformer.fit(X)
 
 
