@@ -1,0 +1,29 @@
+name: Close new PRs
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.event.pull_request.user.login != 'solegalli'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MESSAGE: |
+            Hi, and thanks for your interest in contributing! 👋
+
+            We've seen a big rise in pull requests written entirely by AI, so we now close every new PR automatically.
+
+            If you're a human and you wrote or carefully reviewed this code, please reopen it and leave a comment below. If you can't reopen it yourself, leave a message and we'll do it for you. We're happy to get AI-assisted contributions, as long as you've read, tested and understood every line you're submitting.
+
+            Please keep the PR as short as possible. We don't want to read paragraphs of AI-generated slop.
+
+            Thanks for understanding, and for helping keep this project healthy!
+        run: gh pr close "$PR_URL" --comment "$MESSAGE"
