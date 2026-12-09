@@ -173,6 +173,12 @@ class WindowFeatures(BaseForecastTransformer):
         if isinstance(window, list) and len(window) != len(set(window)):
             raise ValueError(f"There are duplicated windows in the list: {window}")
 
+        windows = window if isinstance(window, list) else [window]
+        if any(isinstance(win, int) and win < 1 for win in windows):
+            raise ValueError(
+                f"window must be a positive integer. Got {window} instead."
+            )
+
         if not isinstance(functions, (str, list)) or not all(
             isinstance(val, str) for val in functions
         ):

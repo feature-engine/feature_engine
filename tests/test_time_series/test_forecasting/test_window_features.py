@@ -24,6 +24,12 @@ def test_error_when_duplicated_windows(_window):
         WindowFeatures(window=_window)
 
 
+@pytest.mark.parametrize("_window", [0, -1, [0, 3], [2, -3]])
+def test_error_when_window_not_positive(_window):
+    with pytest.raises(ValueError):
+        WindowFeatures(window=_window)
+
+
 @pytest.mark.parametrize("_periods", [1, 2, 3])
 def test_permitted_param_periods(_periods):
     transformer = WindowFeatures(periods=_periods)
