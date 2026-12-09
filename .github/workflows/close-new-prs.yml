@@ -1,9 +1,6 @@
 name: Close new PRs
 
 on:
-  # `pull_request_target` gets a token that can close PRs from forks. It's safe
-  # here because the job never checks out or runs the PR's code.
-  # Only `opened`, so a PR that the author reopens stays open.
   pull_request_target:
     types: [opened]
 
