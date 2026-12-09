@@ -1,5 +1,6 @@
 # Authors: Soledad Galli <solegalli@protonmail.com>
 # License: BSD 3 clause
+import math
 from typing import List, Union
 
 import pandas as pd
@@ -194,7 +195,10 @@ class MeanEncoder(CategoricalMethodsMixin, CategoricalInitMixinNA):
             not isinstance(smoothing, (str, float, int))
             or isinstance(smoothing, str)
             and (smoothing != "auto")
-        ) or (isinstance(smoothing, (float, int)) and smoothing < 0):
+        ) or (
+            isinstance(smoothing, (float, int))
+            and (smoothing < 0 or not math.isfinite(smoothing))
+        ):
             raise ValueError(
                 f"smoothing must be greater than 0 or 'auto'. "
                 f"Got {smoothing} instead."

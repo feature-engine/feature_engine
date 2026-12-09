@@ -25,7 +25,9 @@ def test_error_if_unseen_gets_not_permitted_value(errors):
         MeanEncoder(unseen=errors)
 
 
-@pytest.mark.parametrize("smoothing", ["hello", ["auto"], -1])
+@pytest.mark.parametrize(
+    "smoothing", ["hello", ["auto"], -1, float("nan"), float("inf")]
+)
 def test_raises_error_when_not_allowed_smoothing_param_in_init(smoothing):
     with pytest.raises(ValueError):
         MeanEncoder(smoothing=smoothing)
