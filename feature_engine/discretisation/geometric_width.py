@@ -148,8 +148,10 @@ class GeometricWidthDiscretiser(BaseDiscretiser):
         precision: int = 7,
     ):
 
-        if not isinstance(bins, int):
-            raise ValueError(f"bins must be an integer. Got {bins} instead.")
+        if not isinstance(bins, int) or bins < 1:
+            raise ValueError(
+                f"bins must be a positive integer. Got {bins} instead."
+            )
 
         _check_return_empty_is_bool(return_empty)
 

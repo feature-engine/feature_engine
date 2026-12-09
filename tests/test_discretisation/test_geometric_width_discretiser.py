@@ -25,7 +25,7 @@ def test_raises_error_when_precision_not_int(param):
         GeometricWidthDiscretiser(precision=param)
 
 
-@pytest.mark.parametrize("param", [0.1, "hola", (True, False), {"a": True}])
+@pytest.mark.parametrize("param", [0.1, "hola", (True, False), {"a": True}, 0, -1])
 def test_raises_error_when_bins_not_int(param):
     with pytest.raises(ValueError):
         GeometricWidthDiscretiser(bins=param)
