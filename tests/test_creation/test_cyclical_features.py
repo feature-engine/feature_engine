@@ -223,3 +223,24 @@ def test_get_feature_names_out(df_cyclical, input_features):
     feat_out = ["day_sin", "day_cos", "months_sin", "months_cos"]
     assert list(X.columns) == transformer.get_feature_names_out()
     assert transformer.get_feature_names_out(input_features=input_features) == feat_out
+
+
+@pytest.mark.parametrize("max_value", [0, -31, float("nan"), float("inf")])
+def test_raises_error_when_max_values_not_positive(max_value):
+    # A max value of zero divides by zero in transform, a negative value
+    # silently inverts the phase of the encoding, and NaN/inf silently
+    # produce NaN or constant features.
+    with pytest.raises(
+        ValueError, match="maximum value of each variable must be a finite"
+    ):
+        CyclicalFeatures(max_values={"day": max_value})
+
+
+@pytest.mark.parametrize("values", [[0, 0, 0], [-4, -3, -2]])
+def test_fit_raises_error_when_learned_max_value_not_positive(values):
+    df = pd.DataFrame({"day": values})
+
+    with pytest.raises(
+        ValueError, match="maximum value of each variable must be a finite"
+    ):
+        CyclicalFeatures().fit(df)

@@ -133,6 +133,7 @@ class CyclicalFeatures(
     ) -> None:
 
         _check_numerical_dict(max_values)
+        _check_max_values(max_values)
         _check_param_drop_original(drop_original)
         _check_return_empty_is_bool(return_empty)
 
@@ -160,6 +161,8 @@ class CyclicalFeatures(
         else:
             X, variables_ = super()._fit_from_dict(X, self.max_values)
             max_values_ = self.max_values
+
+        _check_max_values(max_values_)
 
         self.variables_ = variables_
         self.max_values_ = max_values_
@@ -199,3 +202,23 @@ class CyclicalFeatures(
             f"{var}_{suffix}" for var in self.variables_ for suffix in ["sin", "cos"]
         ]
         return feature_names
+
+
+def _check_max_values(max_values: Optional[Dict]) -> None:
+    """
+    Checks that every maximum value is a finite number greater than zero.
+
+    A maximum value of zero would divide by zero in transform, a negative
+    value would silently invert the phase of the cyclical encoding, and
+    NaN or infinite values would silently produce constant or NaN features.
+    """
+    if max_values is None:
+        return
+
+    for variable, max_value in max_values.items():
+        if not np.isfinite(max_value) or max_value <= 0:
+            raise ValueError(
+                "The maximum value of each variable must be a finite number "
+                f"greater than zero. Got {max_value} for variable "
+                f"'{variable}' instead."
+            )
