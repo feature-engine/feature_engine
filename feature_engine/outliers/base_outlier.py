@@ -1,3 +1,4 @@
+import math
 from typing import List, Literal, Optional, Union
 
 import pandas as pd
@@ -174,7 +175,7 @@ class WinsorizerBase(BaseOutlier):
             )
 
         if (isinstance(fold, str) and (fold != "auto")) or (
-            isinstance(fold, (int, float)) and (fold <= 0)
+            isinstance(fold, (int, float)) and (fold <= 0 or not math.isfinite(fold))
         ):
             raise ValueError(
                 f"fold must be a positive number or 'auto'. Got {fold} instead."

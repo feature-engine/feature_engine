@@ -374,6 +374,12 @@ def test_error_if_fold_value_not_permitted(transformer_class):
         make_transformer(transformer_class, fold=-1)
 
 
+@pytest.mark.parametrize("fold", [float("nan"), float("inf")])
+def test_error_if_fold_not_finite(transformer_class, fold):
+    with pytest.raises(ValueError, match="fold must be a positive number"):
+        make_transformer(transformer_class, fold=fold)
+
+
 def test_error_if_capping_method_quantiles_and_fold_value_not_permitted(
     transformer_class,
 ):

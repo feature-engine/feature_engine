@@ -109,3 +109,10 @@ def test_low_variation(df_normal_dist):
     transformer = OutlierTrimmer(capping_method="mad")
     with pytest.raises(ValueError):
         transformer.fit(df_normal_dist // 10)
+
+
+@pytest.mark.parametrize("fold", [float("nan"), float("inf")])
+def test_error_if_fold_not_finite(fold):
+    # fold=nan previously produced NaN limits and dropped every row.
+    with pytest.raises(ValueError, match="fold must be a positive number"):
+        OutlierTrimmer(capping_method="gaussian", tail="both", fold=fold)
