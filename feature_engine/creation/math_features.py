@@ -66,7 +66,11 @@ _NUMPY_REDUCERS = {
 
 def _get_numpy_reducer(func):
     """Return the NumPy reducer for a supported aggregation."""
-    return _NUMPY_REDUCERS.get(func)
+    try:
+        return _NUMPY_REDUCERS.get(func)
+    except TypeError:
+        # Unhashable callables can still be passed to pandas.agg.
+        return None
 
 
 @Substitution(
