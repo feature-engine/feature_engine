@@ -1,4 +1,5 @@
 import warnings
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -427,3 +428,26 @@ def test_get_feature_names_out_raises_error_when_wrong_param(
 
     with pytest.raises(ValueError):
         transformer.get_feature_names_out(input_features=_input_features)
+
+
+@pytest.mark.skipif(
+    int(pd.__version__.split(".")[0]) < 3,
+    reason="pandas < 3 requires hashable aggregation functions",
+)
+def test_unhashable_callable_falls_back_to_pandas():
+    @dataclass
+    class RowRange:
+        offset: float = 0.5
+
+        def __call__(self, row):
+            return row.max() - row.min() + self.offset
+
+    X = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [4.0, 6.0, 8.0]})
+    func = RowRange()
+    transformer = MathFeatures(
+        variables=["a", "b"], func=func, new_variables_names=["range"]
+    )
+
+    result = transformer.fit_transform(X)
+
+    pd.testing.assert_series_equal(result["range"], X.agg(func, axis=1).rename("range"))
