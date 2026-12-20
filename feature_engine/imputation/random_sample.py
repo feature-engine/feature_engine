@@ -243,6 +243,11 @@ class RandomSampleImputer(BaseImputer):
 
         X = self._transform(X)
 
+        # Reset duplicate indices to avoid ambiguity.
+        original_index = X.index.copy()
+        if not X.index.is_unique:
+            X = X.reset_index(drop=True)
+
         # random sampling with a general seed
         if self.seed == "general":
             for feature in self.variables_:
@@ -285,6 +290,7 @@ class RandomSampleImputer(BaseImputer):
 
                         # replace the missing data point
                         X.loc[i, feature] = random_sample
+        X.index = original_index
         return X
 
     def _more_tags(self):
