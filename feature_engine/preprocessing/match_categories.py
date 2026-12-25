@@ -96,6 +96,9 @@ class MatchCategories(
     transform:
         Enforce the type of categorical variables as dtype `categorical`.
 
+    inverse_transform:
+        Convert the categorical variables back to their original dtype.
+
     Examples
     --------
 
@@ -184,6 +187,34 @@ class MatchCategories(
             )
 
         self._check_nas_in_result(X)
+        return X
+
+    def inverse_transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Convert the categorical variables back to the dtype seen during fit.
+
+        Values that were not seen during fit became NaN in transform(), so they
+        cannot be recovered.
+
+        Parameters
+        ----------
+        X: pandas dataframe of shape = [n_samples, n_features].
+            The transformed dataframe.
+
+        Returns
+        -------
+        X_tr: pandas dataframe of shape = [n_samples, n_features].
+            The dataframe with the categories in their original dtype.
+        """
+        X = self._check_transform_input_and_state(X)
+
+        for feature, levels in self.category_dict_.items():
+            dtype = levels.dtype
+            # integer and boolean dtypes cannot hold NaN
+            if X[feature].isna().any() and dtype.kind in "iub":
+                dtype = "object" if dtype.kind == "b" else "float64"
+            X[feature] = X[feature].astype(dtype)
+
         return X
 
     def _check_nas_in_result(self, X: pd.DataFrame):

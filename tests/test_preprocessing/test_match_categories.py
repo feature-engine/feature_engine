@@ -65,3 +65,25 @@ def test_category_outputs_correct_results():
         variables=["col1", "col2"], ignore_format=True, missing_values="ignore"
     ).fit_transform(df)
     pd.testing.assert_frame_equal(df, res, check_dtype=False, check_categorical=False)
+
+
+@pytest.mark.parametrize("values", [["a", "b", "a"], [1, 2, 1], [1.5, 2.5, 1.5]])
+def test_inverse_transform_returns_original_values(values):
+    X = pd.DataFrame({"x": values, "other": [1, 2, 3]})
+    transformer = MatchCategories(variables=["x"], ignore_format=True).fit(X)
+
+    X_tr = transformer.inverse_transform(transformer.transform(X))
+
+    pd.testing.assert_frame_equal(X_tr, X)
+
+
+def test_inverse_transform_keeps_unseen_integers_as_nan():
+    X = pd.DataFrame({"x": [1, 2, 1]})
+    transformer = MatchCategories(ignore_format=True, missing_values="ignore").fit(X)
+
+    with pytest.warns(UserWarning):
+        X_tr = transformer.transform(pd.DataFrame({"x": [2, 3]}))
+
+    pd.testing.assert_frame_equal(
+        transformer.inverse_transform(X_tr), pd.DataFrame({"x": [2.0, None]})
+    )
