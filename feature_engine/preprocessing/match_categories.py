@@ -1,6 +1,7 @@
 import warnings
 from typing import List, Optional, Union
 
+import numpy as np
 import pandas as pd
 
 from feature_engine._base_transformers.mixins import GetFeatureNamesOutMixin
@@ -70,6 +71,9 @@ class MatchCategories(
     category_dict_:
         Dictionary with the category encodings assigned to each variable.
 
+    dtypes_:
+        Dictionary with the original dtype of each variable.
+
     {variables_}
 
     {feature_names_in_}
@@ -95,6 +99,9 @@ class MatchCategories(
 
     transform:
         Enforce the type of categorical variables as dtype `categorical`.
+
+    inverse_transform:
+        Convert the categorical variables back to their original dtype.
 
     Examples
     --------
@@ -153,6 +160,7 @@ class MatchCategories(
         self.category_dict_ = dict()
         for var in variables_:
             self.category_dict_[var] = pd.Categorical(X[var]).categories
+        self.dtypes_ = X[variables_].dtypes.to_dict()
 
         self.variables_ = variables_
         self._get_feature_names_in(X)
@@ -184,6 +192,34 @@ class MatchCategories(
             )
 
         self._check_nas_in_result(X)
+        return X
+
+    def inverse_transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Convert the categorical variables back to the dtype seen during fit.
+
+        Values that were not seen during fit became NaN in transform(), so they
+        cannot be recovered.
+
+        Parameters
+        ----------
+        X: pandas dataframe of shape = [n_samples, n_features].
+            The transformed dataframe.
+
+        Returns
+        -------
+        X_tr: pandas dataframe of shape = [n_samples, n_features].
+            The dataframe with the categories in their original dtype.
+        """
+        X = self._check_transform_input_and_state(X)
+
+        for feature, dtype in self.dtypes_.items():
+            # numpy integer and boolean dtypes cannot hold NaN
+            numpy_int_or_bool = isinstance(dtype, np.dtype) and dtype.kind in "iub"
+            if numpy_int_or_bool and X[feature].isna().any():
+                dtype = "object" if dtype.kind == "b" else "float64"
+            X[feature] = X[feature].astype(dtype)
+
         return X
 
     def _check_nas_in_result(self, X: pd.DataFrame):
