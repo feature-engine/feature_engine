@@ -1,6 +1,7 @@
 import warnings
 from typing import List, Optional, Union
 
+import numpy as np
 import pandas as pd
 
 from feature_engine._base_transformers.mixins import GetFeatureNamesOutMixin
@@ -69,6 +70,9 @@ class MatchCategories(
     ----------
     category_dict_:
         Dictionary with the category encodings assigned to each variable.
+
+    dtypes_:
+        Dictionary with the original dtype of each variable.
 
     {variables_}
 
@@ -156,6 +160,7 @@ class MatchCategories(
         self.category_dict_ = dict()
         for var in variables_:
             self.category_dict_[var] = pd.Categorical(X[var]).categories
+        self.dtypes_ = X[variables_].dtypes.to_dict()
 
         self.variables_ = variables_
         self._get_feature_names_in(X)
@@ -208,10 +213,10 @@ class MatchCategories(
         """
         X = self._check_transform_input_and_state(X)
 
-        for feature, levels in self.category_dict_.items():
-            dtype = levels.dtype
-            # integer and boolean dtypes cannot hold NaN
-            if X[feature].isna().any() and dtype.kind in "iub":
+        for feature, dtype in self.dtypes_.items():
+            # numpy integer and boolean dtypes cannot hold NaN
+            numpy_int_or_bool = isinstance(dtype, np.dtype) and dtype.kind in "iub"
+            if numpy_int_or_bool and X[feature].isna().any():
                 dtype = "object" if dtype.kind == "b" else "float64"
             X[feature] = X[feature].astype(dtype)
 

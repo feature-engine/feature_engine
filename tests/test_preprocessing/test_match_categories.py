@@ -87,3 +87,20 @@ def test_inverse_transform_keeps_unseen_integers_as_nan():
     pd.testing.assert_frame_equal(
         transformer.inverse_transform(X_tr), pd.DataFrame({"x": [2.0, None]})
     )
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        pd.Categorical(["a", "b"], categories=["b", "a", "z"], ordered=True),
+        pd.array([1, 2], dtype="Int64"),
+        pd.Series([1, 2], dtype="object"),
+    ],
+)
+def test_inverse_transform_restores_original_dtype(values):
+    X = pd.DataFrame({"x": values})
+    transformer = MatchCategories(ignore_format=True).fit(X)
+
+    X_tr = transformer.inverse_transform(transformer.transform(X))
+
+    pd.testing.assert_frame_equal(X_tr, X)
