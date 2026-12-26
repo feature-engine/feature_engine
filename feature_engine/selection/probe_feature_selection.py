@@ -40,7 +40,7 @@ Variables = Union[None, int, str, List[Union[str, int]]]
 @Substitution(
     estimator=_estimator_docstring,
     scoring=_scoring_docstring,
-    cv=_cv_docstring,
+    cv=_cv_docstring.replace("default=3", "default=5"),
     groups=_groups_docstring,
     confirm_variables=_confirm_variables_docstring,
     variables=_variables_numerical_docstring,
@@ -119,6 +119,11 @@ class ProbeFeatureSelection(BaseSelector):
     {cv}
 
     {groups}
+
+    random_state: int, default=0
+        Seed for the random number generator used to create the probe features.
+
+    {confirm_variables}
 
     Attributes
     ----------

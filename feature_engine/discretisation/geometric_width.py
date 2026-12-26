@@ -37,7 +37,7 @@ from feature_engine.discretisation.base_discretiser import BaseDiscretiser
     return_empty=_return_empty_docstring,
     return_object=_return_object_docstring,
     return_boundaries=_return_boundaries_docstring,
-    precision=_precision_docstring,
+    precision=_precision_docstring.replace("default=3", "default=7"),
     binner_dict_=_binner_dict_docstring,
     fit=_fit_discretiser_docstring,
     transform=_transform_discretiser_docstring,

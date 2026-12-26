@@ -125,7 +125,7 @@ class DecisionTreeFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMi
         Indicates whether the transformer should train a regression or a classification
         decision tree.
 
-    random_state : int, default=None
+    random_state : int, default=0
         The random_state to initialise the training of the decision tree. It is one
         of the parameters of scikit-learn's DecisionTreeRegressor() or
         DecisionTreeClassifier(). For reproducibility it is recommended to set
