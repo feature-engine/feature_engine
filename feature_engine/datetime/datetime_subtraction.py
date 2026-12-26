@@ -51,7 +51,9 @@ _example = """
 
 
 @Substitution(
-    missing_values=_missing_values_docstring,
+    missing_values=_missing_values_docstring.replace(
+        "default='raise'", "default='ignore'"
+    ),
     return_empty=_return_empty_docstring,
     feature_names_in_=_feature_names_in_docstring,
     n_features_in_=_n_features_in_docstring,

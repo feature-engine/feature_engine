@@ -34,7 +34,9 @@ _PERMITTED_FUNCTIONS = [
 
 @Substitution(
     variables=_variables_numerical_docstring,
-    missing_values=_missing_values_docstring,
+    missing_values=_missing_values_docstring.replace(
+        "default='raise'", "default='ignore'"
+    ),
     drop_original=_drop_original_docstring,
     variables_=_variables_attribute_docstring,
     feature_names_in_=_feature_names_in_docstring,

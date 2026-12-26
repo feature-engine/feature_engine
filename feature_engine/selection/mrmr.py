@@ -153,7 +153,7 @@ class MRMR(BaseSelector):
         will optimize the 'max_depth' over `[1, 2, 3, 4]`. Only used when `method` is
         `'RFCQ'`.
 
-    regression: boolean, default=True
+    regression: boolean, default=False
         Indicates whether the target is one for regression or a classification.
 
     {confirm_variables}
