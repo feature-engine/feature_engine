@@ -307,3 +307,30 @@ def test_variables_cast_as_category(df_na):
 
     # test transform output
     pd.testing.assert_frame_equal(X_transformed, ref, check_dtype=False)
+
+
+def test_transform_with_duplicate_index():
+    train = pd.DataFrame(
+        {
+            "income": [100.0, 200.0, 300.0, 400.0],
+            "seed_col": [1, 2, 3, 4],
+        }
+    )
+    test = pd.DataFrame(
+        {
+            "income": [np.nan, 999.0, 300.0],
+            "seed_col": [1, 2, 3],
+        },
+        index=[0, 0, 1],
+    )
+    imputer = RandomSampleImputer(
+        variables=["income"],
+        random_state=["seed_col"],
+        seed="observation",
+    )
+    imputer.fit(train)
+    X_transformed = imputer.transform(test)
+    
+    pd.testing.assert_index_equal(X_transformed.index, test.index)
+    assert X_transformed["income"].notna().all()
+    assert X_transformed.loc[1, "income"] == 300.0
