@@ -417,3 +417,16 @@ def test_inverse_transform_raises_non_fitted_error():
     # Test when fit is not called prior to transform.
     with pytest.raises(NotFittedError):
         enc.inverse_transform(df1)
+
+
+@pytest.mark.parametrize("labels", [(1, 2), ("no", "yes")])
+def test_remapped_target_keeps_shuffled_index(labels):
+    X = pd.DataFrame({"var": list("AAABBB")}, index=[3, 4, 5, 0, 1, 2])
+    low, high = labels
+    y = pd.Series([low, low, high, high, high, low], index=X.index)
+
+    encoder = WoEEncoder(variables=["var"]).fit(X, y)
+
+    assert encoder.encoder_dict_["var"] == pytest.approx(
+        {"A": math.log(0.5), "B": math.log(2)}
+    )

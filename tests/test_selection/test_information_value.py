@@ -161,3 +161,13 @@ def test_transformer_with_equal_frequency_discretization(df_enc):
 
     for key in exp_dict.keys():
         assert math.isclose(exp_dict[key], sel.information_values_[key])
+
+
+def test_remapped_target_keeps_shuffled_index():
+    X = pd.DataFrame({"var": list("AAAABBBB")}, index=[0, 1, 5, 3, 4, 2, 6, 7])
+    y = pd.Series([1, 1, 1, 2, 1, 2, 2, 2], index=X.index)
+
+    selector = SelectByInformationValue(variables=["var"]).fit(X, y)
+
+    assert selector.information_values_["var"] == pytest.approx(math.log(3))
+    assert selector.features_to_drop_ == []
