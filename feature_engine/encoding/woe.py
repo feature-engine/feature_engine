@@ -51,7 +51,7 @@ class WoE:
         # if target does not have values 0 and 1, we need to remap, to be able to
         # compute the averages.
         if y.min() != 0 or y.max() != 1:
-            y = pd.Series(np.where(y == y.min(), 0, 1))
+            y = pd.Series(np.where(y == y.min(), 0, 1), index=y.index)
         return X, y
 
     def _calculate_woe(
