@@ -346,6 +346,34 @@ def test_invalid_param_types_raises_error():
         )
 
 
+@pytest.mark.parametrize("output_col", ["geo_distance", "lat1"])
+@pytest.mark.parametrize("drop_original", [False, True])
+def test_output_col_colliding_with_input_column_raises_error(
+    output_col, drop_original
+):
+    """The distance must not silently overwrite (or be dropped with) an input."""
+    X = pd.DataFrame({
+        "lat1": [0.0],
+        "lon1": [0.0],
+        "lat2": [0.0],
+        "lon2": [1.0],
+        "geo_distance": [9.0],
+    })
+    transformer = GeoDistanceFeatures(
+        lat1="lat1",
+        lon1="lon1",
+        lat2="lat2",
+        lon2="lon2",
+        output_col=output_col,
+        drop_original=drop_original,
+    )
+
+    with pytest.raises(
+        ValueError, match="output_col.*already exists in the dataframe"
+    ):
+        transformer.fit(X)
+
+
 def test_more_tags_and_sklearn_tags():
     """Test that _more_tags returns expected dictionary."""
     transformer = GeoDistanceFeatures(lat1="l1", lon1="lg1", lat2="l2", lon2="lg2")
