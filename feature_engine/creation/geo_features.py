@@ -242,6 +242,17 @@ class GeoDistanceFeatures(TransformerMixin, BaseEstimator, GetFeatureNamesOutMix
             self.lon2,
         ]
 
+        # The distance is added as a new column, so its name must not
+        # collide with an existing column. Otherwise transform() would
+        # silently overwrite that column (and, with drop_original=True
+        # and a coordinate name, drop the distance itself), while
+        # get_feature_names_out() would report the name twice.
+        if self.output_col in X.columns:
+            raise ValueError(
+                f"output_col '{self.output_col}' already exists in the "
+                "dataframe. Choose a different output_col name."
+            )
+
         # Check all coordinate columns exist
         missing = set(variables) - set(X.columns)
         if missing:
